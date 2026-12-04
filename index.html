@@ -457,6 +457,15 @@ input,select{outline:none}
   display:flex;justify-content:space-between;gap:10px;align-items:baseline;
 }
 .acct-group h4 .gsum{font-variant-numeric:tabular-nums;color:var(--t1);font-weight:700}
+/* 折叠：标题整行可点，箭头指示状态 */
+.grp-head{cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.grp-head .chev{display:inline-block;width:12px;flex:none;color:var(--t3);font-size:11px;transition:transform .18s ease;text-align:center}
+.acct-group.collapsed .grp-head .chev,.debt-block.collapsed .grp-head .chev{transform:rotate(-90deg)}
+.acct-group.collapsed .asset-row,.debt-block.collapsed .asset-row{display:none}
+.acct-group.collapsed h4,.debt-block.collapsed .debt-head{margin-bottom:2px}
+.debt-head{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin:20px 0 8px}
+.debt-head .sumline{margin-left:auto;display:flex;align-items:center;gap:8px}
+.debt-block.collapsed .debt-head{margin-bottom:2px}
 
 /* ---------- 统计 ---------- */
 .report-panel{margin-bottom:20px}
@@ -602,8 +611,10 @@ input,select{outline:none}
       <div class="asset-date"><label>日期 <input type="date" id="snapDate"></label></div>
       <h3 class="asset-h3">账户余额 <span><button class="mini-btn" id="manageAssets">管理账户</button></span></h3>
       <div id="snapAccounts"></div>
-      <h3 class="asset-h3">欠款 <span><span id="oweTotalLabel" class="hint"></span><button class="eye" data-eye="debt" aria-label="隐藏欠款">◉</button><button class="mini-btn" id="addCard">＋ 添加欠款</button></span></h3>
-      <div id="snapCards"></div>
+      <div class="debt-block" id="debtBlock"><div class="debt-head grp-head" data-fold="debt"><span class="chev">▾</span>欠款
+        <span class="sumline"><span id="oweTotalLabel" class="hint"></span><button class="eye" data-eye="debt" aria-label="隐藏欠款">◉</button></span></div>
+      <div id="snapCards"></div></div>
+      <button class="mini-btn" id="addCard">＋ 添加欠款</button>
       <button class="primary" id="saveSnap">保存这次快照</button>
     </div>
     <div class="card snap-history" id="snapHistory"></div>
@@ -860,7 +871,8 @@ loadTags();loadSnaps();loadChannelSets();load();
 var state={month:thisMonth(),type:'expense',mode:'single',editing:null,showNeutral:false,
   form:{type:'expense',channel:'alipay',tag:null,date:today()},
   draftAccounts:null,draftCards:null,wxRows:[],billSource:'wechat',detailChannel:'',report:{mode:'month',pick:''},
-  maskAll:false,hidden:{current:false,invest:false,accounts:false,debt:false}};
+  maskAll:false,hidden:{current:false,invest:false,accounts:false,debt:false},
+  collapsed:{current:false,invest:false,debt:false}};
 var quickNotes=[];
 function loadMask(){
   try{
@@ -870,10 +882,13 @@ function loadMask(){
       if(d.hidden&&typeof d.hidden==='object'){
         Object.keys(state.hidden).forEach(function(k){state.hidden[k]=!!d.hidden[k];});
       }
+      if(d.collapsed&&typeof d.collapsed==='object'){
+        Object.keys(state.collapsed).forEach(function(k){state.collapsed[k]=!!d.collapsed[k];});
+      }
     }
   }catch(e){}
 }
-function saveMask(){try{localStorage.setItem(MASKKEY,JSON.stringify({maskAll:state.maskAll,hidden:state.hidden}));}catch(e){}}
+function saveMask(){try{localStorage.setItem(MASKKEY,JSON.stringify({maskAll:state.maskAll,hidden:state.hidden,collapsed:state.collapsed}));}catch(e){}}
 loadMask();
 /* 打码：所有走 fmt 的金额统一遮罩，导出路径不调用 fmt，仍为真值 */
 var MASK_STR='¥****';
@@ -1162,13 +1177,17 @@ function renderAssets(){
   if(!state.draftCards){
     state.draftCards=last&&last.cards?last.cards.map(function(c){return {id:c.id,name:c.name,owe:amtStr(c.owe)};}):[];
   }
-  $('oweTotalLabel').textContent=bfmt('debt',oweTotal(last));
+  $('debtBlock').classList.toggle('collapsed',state.collapsed.debt);
+  var draftOwe=0;state.draftCards.forEach(function(c){draftOwe+=money0(c.owe);});
+  $('oweTotalLabel').textContent=bfmt('debt',draftOwe);
   if(!$('snapDate').value)$('snapDate').value=today();
   var groups=[{key:'current',name:'活期存款'},{key:'invest',name:'投资'}];
   $('snapAccounts').innerHTML=groups.map(function(g){
     var glist=channelsFor('asset').filter(function(c){return (c.cat==='invest'?'invest':'current')===g.key;});
     if(!glist.length)return '';
-    return '<div class="acct-group'+(isHidden(g.key)?' masked-group':'')+'" data-gkey="'+esc(g.key)+'"><h4><span>'+g.name+'</span>'+
+    var cg=(g.key==='invest'?'invest':'current');
+    return '<div class="acct-group'+(isHidden(g.key)?' masked-group':'')+(state.collapsed[cg]?' collapsed':'')+'" data-gkey="'+esc(g.key)+'">'+
+      '<h4 class="grp-head" data-fold="'+esc(cg)+'"><span><span class="chev">▾</span>'+g.name+'</span>'+
       '<span><button class="eye'+(isHidden(g.key)?' off':'')+'" data-eye="'+esc(g.key)+'" aria-label="隐藏'+esc(g.name)+'">◉</button>'+
       '<span class="gsum" data-gsum="'+esc(g.key)+'">¥0.00</span></span></h4>'+
       glist.map(function(c){
@@ -2018,6 +2037,16 @@ function toggleMask(){
   toast(state.maskAll?'已隐藏所有金额，可以放心截图':'已恢复显示金额');
 }
 $('maskBtn').addEventListener('click',toggleMask);
+/* 折叠：点分组标题收起/展开小类；眼睛按钮不触发 */
+document.addEventListener('click',function(e){
+  var h=e.target.closest('[data-fold]');if(!h)return;
+  if(e.target.closest('.eye'))return;
+  var k=h.dataset.fold;
+  if(!(k in state.collapsed))return;
+  collectAssetInputs();
+  state.collapsed[k]=!state.collapsed[k];saveMask();
+  render();
+});
 /* 局部隐藏：活期 / 投资 / 欠款三块 */
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-eye]');if(!b)return;
