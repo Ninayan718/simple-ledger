@@ -95,7 +95,7 @@ input,select{outline:none}
   font-variant-numeric:tabular-nums;
 }
 /* 结余 / 净资产作为主视觉大卡，通栏显示 */
-.metric:nth-child(3){
+.metric.hero{
   order:-1;grid-column:1/-1;
   display:flex;align-items:baseline;justify-content:space-between;gap:14px;
   padding:17px 18px 18px;
@@ -103,10 +103,33 @@ input,select{outline:none}
   border-color:transparent;color:#fff;
   box-shadow:0 10px 26px -12px rgba(59,110,246,.75);
 }
-.metric:nth-child(3)::after{background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,0))}
-.metric:nth-child(3) .lab{color:rgba(255,255,255,.82);font-size:12.5px}
-.metric:nth-child(3) .num{font-size:28px;margin-top:0;letter-spacing:-1px;color:#fff}
-.metric:nth-child(3) .num.exp{color:#ffd7d5}
+.metric.hero::after{background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,0))}
+.metric.hero .lab{color:rgba(255,255,255,.82);font-size:12.5px}
+.metric.hero .num{font-size:28px;margin-top:0;letter-spacing:-1px;color:#fff}
+.metric.hero .num.exp{color:#ffd7d5}
+/* 资产页四指标：3 副卡 + 通栏主卡 */
+.summary.is-asset{grid-template-columns:repeat(3,minmax(0,1fr))}
+.summary.is-asset .metric:not(.hero){padding:12px 11px 13px}
+.summary.is-asset .metric:not(.hero) .num{font-size:15px;letter-spacing:-.7px}
+/* 眼睛开关 */
+.eye{
+  position:absolute;top:7px;right:8px;width:24px;height:24px;border-radius:7px;
+  background:rgba(19,28,45,.05);color:var(--t3);font-size:12px;line-height:1;
+  display:flex;align-items:center;justify-content:center;z-index:2;
+  transition:background .15s,color .15s;
+}
+.eye:active{background:rgba(19,28,45,.10)}
+.eye.off{background:var(--blue-soft);color:var(--blue)}
+.metric.hero .eye,.hero-head .eye{background:rgba(255,255,255,.16);color:rgba(255,255,255,.9)}
+.metric.hero .eye.off{background:rgba(255,255,255,.30);color:#fff}
+.hero-head{display:flex;align-items:center;gap:8px}
+.hero-head .eye{position:static;width:22px;height:22px}
+.metric.masked-off .num{color:var(--t3)}
+.metric.hero.masked-off .num{color:rgba(255,255,255,.55)}
+.asset-h3 .eye,.block-hide .eye{margin-left:6px}
+.tips.mask-tip{color:var(--blue);opacity:.85}
+.masked-group .gsum,.masked-group input[inputmode=decimal]{color:var(--t3)}
+.icon-btn.off{background:var(--blue);border-color:var(--blue);color:#fff}
 .exp{color:var(--exp)} .inc{color:var(--inc)}
 
 /* ---------- 页签 ---------- */
@@ -525,7 +548,10 @@ input,select{outline:none}
       </div>
       <button class="nav-btn" id="nextMonth" aria-label="下个月">›</button>
     </div>
-    <button class="icon-btn" id="menuBtn" aria-label="更多">···</button>
+    <div style="display:flex;align-items:center;gap:7px">
+      <button class="icon-btn" id="maskBtn" aria-label="隐藏所有金额" title="隐藏所有金额（分享用）">◉</button>
+      <button class="icon-btn" id="menuBtn" aria-label="更多">···</button>
+    </div>
   </header>
 
   <div class="banner hidden" id="demoBanner">
@@ -533,10 +559,11 @@ input,select{outline:none}
     <b id="clearDemo">清空示例</b>
   </div>
 
-  <section class="summary">
-    <div class="metric"><div class="lab" id="labIncome">收入</div><div class="num inc" id="totalIncome">¥0</div></div>
-    <div class="metric"><div class="lab" id="labExpense">支出</div><div class="num exp" id="totalExpense">¥0</div></div>
-    <div class="metric"><div class="lab" id="labBalance">结余</div><div class="num" id="balance">¥0</div></div>
+  <section class="summary" id="summary">
+    <div class="metric" id="metricA"><div class="lab" id="labIncome">收入</div><div class="num inc" id="totalIncome">¥0</div><button class="eye hidden" id="eyeA" data-eye="current" aria-label="隐藏该项">◉</button></div>
+    <div class="metric" id="metricB"><div class="lab" id="labExpense">支出</div><div class="num exp" id="totalExpense">¥0</div><button class="eye hidden" id="eyeB" data-eye="invest" aria-label="隐藏该项">◉</button></div>
+    <div class="metric hidden" id="metricDebt"><div class="lab" id="labDebt">欠款</div><div class="num exp" id="totalDebt">¥0</div><button class="eye" id="eyeDebt" data-eye="debt" aria-label="隐藏欠款">◉</button></div>
+    <div class="metric hero" id="metricHero"><div class="lab" id="labBalance">结余</div><div class="num" id="balance">¥0</div></div>
   </section>
 
   <div class="tabs" id="tabs">
@@ -573,9 +600,9 @@ input,select{outline:none}
     <div class="card asset-card">
       <div class="section-head"><h2>记一次余额快照</h2><span>沿用上次数字，只改有变化的</span></div>
       <div class="asset-date"><label>日期 <input type="date" id="snapDate"></label></div>
-      <h3 class="asset-h3">账户余额 <button class="mini-btn" id="manageAssets">管理账户</button></h3>
+      <h3 class="asset-h3">账户余额 <span><button class="mini-btn" id="manageAssets">管理账户</button></span></h3>
       <div id="snapAccounts"></div>
-      <h3 class="asset-h3">欠款 <span id="oweTotalLabel" class="hint"></span><button class="mini-btn" id="addCard">＋ 添加欠款</button></h3>
+      <h3 class="asset-h3">欠款 <span><span id="oweTotalLabel" class="hint"></span><button class="eye" data-eye="debt" aria-label="隐藏欠款">◉</button><button class="mini-btn" id="addCard">＋ 添加欠款</button></span></h3>
       <div id="snapCards"></div>
       <button class="primary" id="saveSnap">保存这次快照</button>
     </div>
@@ -656,7 +683,7 @@ input,select{outline:none}
   <div class="ch-editor-box hidden" id="chEditor">
     <div style="font-size:13px;font-weight:600;margin-bottom:8px" id="chEditorTitle">添加渠道</div>
     <input type="text" id="chName" placeholder="名称，如：交行、现金" maxlength="12" autocomplete="off">
-    <div class="ch-cat-field hidden" id="chCatField"><label>账户分类</label><select id="chCat"><option value="current">活期存款</option><option value="invest">投资</option><option value="">未分类</option></select></div>
+    <div class="ch-cat-field hidden" id="chCatField"><label>账户分类</label><select id="chCat"><option value="current">活期存款</option><option value="invest">投资</option></select></div>
     <div class="ch-colors" id="chColors"></div>
     <div class="sheet-actions" style="margin-top:6px">
       <button class="danger" id="chCancel">取消</button>
@@ -692,7 +719,7 @@ input,select{outline:none}
 <script>
 (function(){
 'use strict';
-var KEY='ledger.v1', TAGKEY='ledger.incomeTags.v1', EXPTAGKEY='ledger.expenseTags.v1', SNAPKEY='ledger.snapshots.v1';
+var KEY='ledger.v1', TAGKEY='ledger.incomeTags.v1', EXPTAGKEY='ledger.expenseTags.v1', SNAPKEY='ledger.snapshots.v1', MASKKEY='ledger.mask.v1';
 var DEF_CHANNELS=[
   {key:'alipay',name:'支付宝',color:'#1677ff'},
   {key:'wechat',name:'微信',color:'#07b657'},
@@ -711,13 +738,13 @@ function loadChannelSets(){
   var d=null;
   try{var raw=localStorage.getItem(CHKEY);d=raw?JSON.parse(raw):null;}catch(e){}
   var needSave=!d||!SCOPES.every(function(sc){return Array.isArray(d[sc])&&d[sc].length;});
-  if(!needSave&&Array.isArray(d.asset))needSave=d.asset.some(function(c){return !c||c.cat===undefined||c.cat===null;});
+  if(!needSave&&Array.isArray(d.asset))needSave=d.asset.some(function(c){return !c||c.cat!=='invest'&&c.cat!=='current';});
   SCOPES.forEach(function(s){
     var arr=d&&Array.isArray(d[s])?d[s]:null,seen={};
     channelSets[s]=(arr||[]).filter(function(c){return c&&c.key&&c.name;}).map(function(c){
       return {key:String(c.key).slice(0,40),name:String(c.name).slice(0,20),
         color:(typeof c.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(c.color))?c.color:'#868e96',
-        cat:s==='asset'?(c.cat==='invest'?'invest':(c.cat===undefined||c.cat===null?'current':'')):''};
+        cat:s==='asset'?(c.cat==='invest'?'invest':'current'):''};
     }).filter(function(c){if(seen[c.key])return false;seen[c.key]=1;return true;});
     if(!channelSets[s].length)channelSets[s]=cloneDef();
   });
@@ -753,7 +780,7 @@ function today(){return dstr(new Date());}
 function thisMonth(){return today().slice(0,7);}
 function shiftMonth(m,n){var p=m.split('-');var d=new Date(Number(p[0]),Number(p[1])-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function monthLabel(m){var p=m.split('-');return p[0]+' 年 '+Number(p[1])+' 月';}
-function fmt(c){c=Math.round(c);var neg=c<0,a=Math.abs(c),v=a/100;var s=v.toLocaleString('zh-CN',{minimumFractionDigits:(a%100===0?0:2),maximumFractionDigits:2});return (neg?'-':'')+'¥'+s;}
+function fmt(c){if(typeof state!=='undefined'&&state&&state.maskAll)return MASK_STR;c=Math.round(c);var neg=c<0,a=Math.abs(c),v=a/100;var s=v.toLocaleString('zh-CN',{minimumFractionDigits:(a%100===0?0:2),maximumFractionDigits:2});return (neg?'-':'')+'¥'+s;}
 function cents(r){return Math.round(Number(r.amount)*100);}
 function toCents(s){var t=String(s==null?'':s).trim().replace(/,/g,'').replace(/[^\d.]/g,'');if(!t)return NaN;var n=Number(t);if(!isFinite(n)||n<=0)return NaN;return Math.round(n*100);}
 function money0(s){var t=String(s==null?'':s).trim().replace(/,/g,'').replace(/[^\d.]/g,'');if(!t)return 0;var n=Number(t);if(!isFinite(n)||n<0)return 0;return Math.round(n*100);}
@@ -832,8 +859,41 @@ loadTags();loadSnaps();loadChannelSets();load();
 
 var state={month:thisMonth(),type:'expense',mode:'single',editing:null,showNeutral:false,
   form:{type:'expense',channel:'alipay',tag:null,date:today()},
-  draftAccounts:null,draftCards:null,wxRows:[],billSource:'wechat',detailChannel:'',report:{mode:'month',pick:''}};
+  draftAccounts:null,draftCards:null,wxRows:[],billSource:'wechat',detailChannel:'',report:{mode:'month',pick:''},
+  maskAll:false,hidden:{current:false,invest:false,accounts:false,debt:false}};
 var quickNotes=[];
+function loadMask(){
+  try{
+    var d=JSON.parse(localStorage.getItem(MASKKEY)||'null');
+    if(d&&typeof d==='object'){
+      state.maskAll=!!d.maskAll;
+      if(d.hidden&&typeof d.hidden==='object'){
+        Object.keys(state.hidden).forEach(function(k){state.hidden[k]=!!d.hidden[k];});
+      }
+    }
+  }catch(e){}
+}
+function saveMask(){try{localStorage.setItem(MASKKEY,JSON.stringify({maskAll:state.maskAll,hidden:state.hidden}));}catch(e){}}
+loadMask();
+/* 打码：所有走 fmt 的金额统一遮罩，导出路径不调用 fmt，仍为真值 */
+var MASK_STR='¥****';
+function isMasked(){return !!state.maskAll;}
+function isHidden(k){return !!state.hidden[k];}
+function fmtOrMask(c){return isMasked()?MASK_STR:fmt(c);}
+/* 局部遮蔽：区块隐藏或全局打码时都显示星号 */
+function bfmt(block,c){return (isMasked()||isHidden(block))?MASK_STR:fmt(c);}
+/* 输入框显示值：打码时显示星号，真实值藏到 data-real，收集时还原 */
+function amtView(v,block){
+  if(!isMasked()&&!(block&&isHidden(block)))return v;
+  if(!v)return v;
+  return MASK_STR;
+}
+function readAmt(el){
+  if(!el)return 0;
+  var v=el.value;
+  if(v===MASK_STR&&el.getAttribute('data-real')!==null)v=el.getAttribute('data-real');
+  return money0(v);
+}
 
 function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('show');},2600);}
 function monthRecords(){return records.filter(function(r){return r.date.slice(0,7)===state.month;});}
@@ -991,13 +1051,26 @@ function render(){
   var tb=$('tabs').children;
   for(var i=0;i<tb.length;i++)tb[i].classList.toggle('on',tb[i].dataset.type===state.type);
 
+  $('summary').classList.toggle('is-asset',isAsset);
+  $('metricDebt').classList.toggle('hidden',!isAsset);
+  $('eyeA').classList.toggle('hidden',!isAsset);
+  $('eyeB').classList.toggle('hidden',!isAsset);
   if(isAsset){
     var last=latestSnap(),bk=assetBuckets(last),o=oweTotal(last);
-    var net=bk.current+bk.invest+bk.other-o;
+    var net=bk.current+bk.invest-o;
     $('labIncome').textContent='活期存款';$('labExpense').textContent='投资';$('labBalance').textContent='净资产';
-    $('totalIncome').textContent=fmt(bk.current);$('totalIncome').className='num inc';
-    $('totalExpense').textContent=fmt(bk.invest);$('totalExpense').className='num inc';
+    $('labDebt').textContent='欠款';
+    $('totalIncome').textContent=bfmt('current',bk.current);$('totalIncome').className='num inc';
+    $('totalExpense').textContent=bfmt('invest',bk.invest);$('totalExpense').className='num inc';
+    $('totalDebt').textContent=bfmt('debt',o);$('totalDebt').className='num exp';
     $('balance').textContent=fmt(net);$('balance').className='num'+(net<0?' exp':'');
+    $('metricA').classList.toggle('masked-off',isHidden('current'));
+    $('metricB').classList.toggle('masked-off',isHidden('invest'));
+    $('metricDebt').classList.toggle('masked-off',isHidden('debt'));
+    ['eyeA','eyeB','eyeDebt'].forEach(function(id){
+      var k={'eyeA':'current','eyeB':'invest','eyeDebt':'debt'}[id];
+      $(id).classList.toggle('off',isHidden(k));
+    });
   }else if(isReport){
     var rp=reportTotals(reportRecords(state.report.pick));
     $('labIncome').textContent='收入';$('labExpense').textContent='支出';$('labBalance').textContent='结余';
@@ -1066,17 +1139,16 @@ function accTotal(s){
   return t;
 }
 function assetBuckets(s){
-  if(!s)return {current:0,invest:0,other:0};
-  var acc=s.accounts||{},cur=0,inv=0,oth=0,used={};
+  if(!s)return {current:0,invest:0};
+  var acc=s.accounts||{},cur=0,inv=0,used={};
   channelsFor('asset').forEach(function(c){
     used[c.key]=1;
     var v=Number(acc[c.key])||0;
     if(c.cat==='invest')inv+=v;
-    else if(c.cat==='')oth+=v;
     else cur+=v;
   });
-  Object.keys(acc).forEach(function(k){if(!used[k])oth+=Number(acc[k])||0;});
-  return {current:cur,invest:inv,other:oth};
+  Object.keys(acc).forEach(function(k){if(!used[k])cur+=Number(acc[k])||0;});
+  return {current:cur,invest:inv};
 }
 function oweTotal(s){if(!s)return 0;var t=0;(s.cards||[]).forEach(function(c){t+=Number(c.owe)||0;});return t;}
 function netOf(s){return accTotal(s)-oweTotal(s);}
@@ -1090,23 +1162,25 @@ function renderAssets(){
   if(!state.draftCards){
     state.draftCards=last&&last.cards?last.cards.map(function(c){return {id:c.id,name:c.name,owe:amtStr(c.owe)};}):[];
   }
-  $('oweTotalLabel').textContent=fmt(oweTotal(last));
+  $('oweTotalLabel').textContent=bfmt('debt',oweTotal(last));
   if(!$('snapDate').value)$('snapDate').value=today();
-  var groups=[{key:'current',name:'活期存款'},{key:'invest',name:'投资'},{key:'',name:'未分类'}];
+  var groups=[{key:'current',name:'活期存款'},{key:'invest',name:'投资'}];
   $('snapAccounts').innerHTML=groups.map(function(g){
-    var glist=channelsFor('asset').filter(function(c){
-      var k=c.cat===undefined||c.cat===null?'current':c.cat;return k===g.key;});
+    var glist=channelsFor('asset').filter(function(c){return (c.cat==='invest'?'invest':'current')===g.key;});
     if(!glist.length)return '';
-    return '<div class="acct-group" data-gkey="'+esc(g.key)+'"><h4><span>'+g.name+'</span><span class="gsum" data-gsum="'+esc(g.key)+'">¥0.00</span></h4>'+
+    return '<div class="acct-group'+(isHidden(g.key)?' masked-group':'')+'" data-gkey="'+esc(g.key)+'"><h4><span>'+g.name+'</span>'+
+      '<span><button class="eye'+(isHidden(g.key)?' off':'')+'" data-eye="'+esc(g.key)+'" aria-label="隐藏'+esc(g.name)+'">◉</button>'+
+      '<span class="gsum" data-gsum="'+esc(g.key)+'">¥0.00</span></span></h4>'+
       glist.map(function(c){
+        var real=state.draftAccounts[c.key]||'';
         return '<div class="asset-row"><span class="nm"><span class="dot" style="--c:'+c.color+';background:'+c.color+'"></span>'+esc(c.name)+'</span>'+
-          '<input type="text" inputmode="decimal" placeholder="0" data-acc="'+c.key+'" value="'+esc(state.draftAccounts[c.key])+'" autocomplete="off"></div>';
+          '<input type="text" inputmode="decimal" placeholder="0" data-acc="'+c.key+'" data-real="'+esc(real)+'" value="'+esc(amtView(real,g.key))+'" autocomplete="off"></div>';
       }).join('')+'</div>';
   }).join('');
   updateGroupSums();
   $('snapCards').innerHTML=state.draftCards.length?state.draftCards.map(function(c,i){
-    return '<div class="asset-row"><input class="wname" type="text" placeholder="欠款名称" data-cname="'+i+'" value="'+esc(c.name)+'">'+
-      '<input type="text" inputmode="decimal" placeholder="欠款" data-cowe="'+i+'" value="'+esc(c.owe)+'" autocomplete="off">'+
+    return '<div class="asset-row'+(isHidden('debt')?' masked-group':'')+'"><input class="wname" type="text" placeholder="欠款名称" data-cname="'+i+'" value="'+esc(c.name)+'">'+
+      '<input type="text" inputmode="decimal" placeholder="欠款" data-cowe="'+i+'" data-real="'+esc(c.owe)+'" value="'+esc(amtView(c.owe,'debt'))+'" autocomplete="off">'+
       '<button class="rm" data-crm="'+i+'" aria-label="删除">✕</button></div>';
   }).join(''):'<div class="hint" style="text-align:left;padding:6px 0">还没有欠款，点右上角添加</div>';
 
@@ -1123,32 +1197,40 @@ function renderAssets(){
 }
 function updateGroupSums(){
   var rows=$('snapAccounts').querySelectorAll('.asset-row');
-  var tot={current:0,invest:0,'':0};
+  var tot={current:0,invest:0};
   var list=channelsFor('asset');
   rows.forEach(function(row){
     var inp=row.querySelector('[data-acc]');if(!inp)return;
-    var key=inp.getAttribute('data-acc'),v=money0(inp.value)||0;
+    var key=inp.getAttribute('data-acc'),v=readAmt(inp)||0;
     var c=null;
     for(var i=0;i<list.length;i++)if(list[i].key===key){c=list[i];break;}
-    var g=(c&&c.cat!==undefined&&c.cat!==null)?c.cat:'current';
+    var g=(c&&c.cat==='invest')?'invest':'current';
     tot[g]=(tot[g]||0)+v;
   });
-  ['current','invest',''].forEach(function(g){
+  ['current','invest'].forEach(function(g){
     var el=$('snapAccounts').querySelector('[data-gsum="'+g+'"]');
-    if(el)el.textContent=fmt(tot[g]||0);
+    if(el)el.textContent=bfmt(g,tot[g]||0);
   });
 }
 function collectAssetInputs(){
   var acc={};
   channelsFor('asset').forEach(function(c){
     var el=$('snapAccounts').querySelector('[data-acc="'+c.key+'"]');
-    if(el)state.draftAccounts[c.key]=el.value;
+    if(el){
+      var v=el.value;
+      if(v===MASK_STR&&el.getAttribute('data-real')!==null)v=el.getAttribute('data-real');
+      state.draftAccounts[c.key]=v;
+    }
     acc[c.key]=money0(state.draftAccounts[c.key]);
   });
   state.draftCards.forEach(function(card,i){
     var n=$('snapCards').querySelector('[data-cname="'+i+'"]'),o=$('snapCards').querySelector('[data-cowe="'+i+'"]');
     if(n)card.name=n.value.trim().slice(0,30);
-    if(o)card.owe=o.value;
+    if(o){
+      var ov=o.value;
+      if(ov===MASK_STR&&o.getAttribute('data-real')!==null)ov=o.getAttribute('data-real');
+      card.owe=ov;
+    }
   });
   return {accounts:acc,cards:state.draftCards.filter(function(c){return c.name||money0(c.owe)>0;}).map(function(c){
     return {id:c.id,name:c.name||'欠款',owe:money0(c.owe)};})};
@@ -1167,7 +1249,7 @@ function renderDaily(){
     channelsFor(pair[0]).forEach(function(c){
       var ex=sum(records.filter(function(r){return r.date===dt&&r.type===pair[0]&&r.channel===c.key;}));
       h+='<div class="daily-row"><span class="nm"><span class="dot" style="--c:'+c.color+';background:'+c.color+'"></span>'+esc(c.name)+
-        '<span class="prev">已记 '+fmt(ex)+'</span></span>'+
+        '<span class="prev">已记 '+fmtOrMask(ex)+'</span></span>'+
         '<input type="text" inputmode="decimal" placeholder="合计" data-dtype="'+pair[0]+'" data-dch="'+c.key+'" autocomplete="off"></div>';
     });
     h+='</div>';
@@ -1272,7 +1354,8 @@ function openSheet(opt){
     var r=records.filter(function(x){return x.id===state.editing;})[0];
     if(!r)return;
     f.type=r.type;f.channel=r.channel;f.tag=r.tag;f.date=r.date;
-    $('fAmount').value=String(r.amount);
+    $('fAmount').value=isMasked()?MASK_STR:String(r.amount);
+    $('fAmount').setAttribute('data-real',String(r.amount));
     $('fNote').value=r.note===DAY_NOTE?'':r.note;
     $('fDate').value=r.date;
     $('sheetTitle').textContent='修改这笔'+typeName(r.type);
@@ -1280,7 +1363,7 @@ function openSheet(opt){
   }else{
     f.type=(state.type==='income'||state.type==='expense')?state.type:'expense';
     f.channel=(opt&&opt.channel)||channelsFor(f.type==='income'?'income':'expense')[0].key;f.tag=null;f.date=today();
-    $('fAmount').value='';$('fNote').value='';$('fDate').value=f.date;
+    $('fAmount').value='';$('fAmount').removeAttribute('data-real');$('fNote').value='';$('fDate').value=f.date;
     $('sheetTitle').textContent='记一笔'+typeName(f.type);
     $('deleteRec').classList.add('hidden');
   }
@@ -1296,7 +1379,9 @@ function closeSheet(){
   setTimeout(function(){$('sheet').classList.add('hidden');state.editing=null;},220);
 }
 function saveRecord(){
-  var c=toCents($('fAmount').value);
+  var av=$('fAmount').value;
+  if(av===MASK_STR&&$('fAmount').getAttribute('data-real')!==null)av=$('fAmount').getAttribute('data-real');
+  var c=toCents(av);
   if(isNaN(c)){toast('请填一个大于 0 的金额');$('fAmount').focus();return;}
   var d=$('fDate').value||today(),f=state.form,note=$('fNote').value.trim().slice(0,60);
   if(state.editing){
@@ -1799,7 +1884,7 @@ function importJSON(file){
             if(c&&c.key&&c.name&&!seen[c.key]){
               channelsFor(sc).push({key:String(c.key).slice(0,40),name:String(c.name).slice(0,20),
                 color:(typeof c.color==='string'&&/^#[0-9a-fA-F]{6}$/.test(c.color))?c.color:'#868e96',
-                cat:sc==='asset'?(c.cat==='invest'?'invest':(c.cat===undefined||c.cat===null?'current':'')):''});
+                cat:sc==='asset'?(c.cat==='invest'?'invest':'current'):''});
               seen[c.key]=1;
             }
           });
@@ -1923,6 +2008,25 @@ $('chCancel').addEventListener('click',function(){chState.editing=null;$('chEdit
 $('chSave').addEventListener('click',saveChEditor);
 $('chDelCancel').addEventListener('click',function(){chState.delKey=null;$('chDelete').classList.add('hidden');$('chAdd').classList.remove('hidden');});
 $('chDelConfirm').addEventListener('click',confirmChDelete);
+/* 全局打码按钮 */
+function toggleMask(){
+  state.maskAll=!state.maskAll;saveMask();
+  $('maskBtn').classList.toggle('off',state.maskAll);
+  $('maskBtn').setAttribute('aria-label',state.maskAll?'恢复显示金额':'隐藏所有金额');
+  $('maskBtn').title=state.maskAll?'恢复显示金额':'隐藏所有金额（分享用）';
+  render();
+  toast(state.maskAll?'已隐藏所有金额，可以放心截图':'已恢复显示金额');
+}
+$('maskBtn').addEventListener('click',toggleMask);
+/* 局部隐藏：活期 / 投资 / 欠款三块 */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-eye]');if(!b)return;
+  e.stopPropagation();
+  var k=b.dataset.eye;
+  if(!(k in state.hidden))return;
+  state.hidden[k]=!state.hidden[k];saveMask();render();
+  toast(state.hidden[k]?'已隐藏该部分金额':'已显示该部分金额');
+});
 $('menuBtn').addEventListener('click',function(e){e.stopPropagation();$('menu').classList.toggle('hidden');});
 $('menu').addEventListener('click',function(e){
   var b=e.target.closest('button[data-act]');if(!b)return;
@@ -1974,7 +2078,7 @@ function renderChList(){
   $('chList').innerHTML=list.map(function(c,i){
     return '<div class="ch-manage-row">'+
       '<span class="nm"><span class="dot" style="--c:'+c.color+';background:'+c.color+'"></span><span class="tx">'+esc(c.name)+'</span>'+
-      (scope==='asset'?('<span class="hint" style="flex:none">'+((c.cat==='invest')?'投资':((c.cat===''||c.cat===undefined||c.cat===null)?'未分类':'活期'))+'</span>'):'')+'</span>'+
+      (scope==='asset'?('<span class="hint" style="flex:none">'+((c.cat==='invest')?'投资':'活期')+'</span>'):'')+'</span>'+
       '<span class="ops">'+
         '<button data-chup="'+i+'"'+(i===0?' disabled':'')+' aria-label="上移">↑</button>'+
         '<button data-chdown="'+i+'"'+(i===list.length-1?' disabled':'')+' aria-label="下移">↓</button>'+
@@ -2007,7 +2111,7 @@ function openChEditor(idx){
   $('chEditorTitle').textContent=idx===null?('添加'+(chState.scope==='asset'?'账户':'渠道')):('修改「'+c.name+'」');
   $('chName').value=c.name;chState.color=c.color;
   $('chCatField').classList.toggle('hidden',chState.scope!=='asset');
-  $('chCat').value=(c.cat===undefined||c.cat===null)?'current':c.cat;
+  $('chCat').value=(c.cat==='invest')?'invest':'current';
   renderChColors();
   $('chDelete').classList.add('hidden');$('chEditor').classList.remove('hidden');$('chAdd').classList.add('hidden');
   setTimeout(function(){$('chName').focus();},120);
@@ -2089,6 +2193,8 @@ if(_q.get('demo')==='1'&&!localStorage.getItem(KEY)){records=demoData();save();s
 if(_q.get('mode')==='daily')state.mode='daily';
 if(_q.get('type')==='income'||_q.get('type')==='asset'||_q.get('type')==='report')state.type=_q.get('type');
 $('dailyDate').value=today();
+$('maskBtn').classList.toggle('off',state.maskAll);
+$('maskBtn').title=state.maskAll?'恢复显示金额':'隐藏所有金额（分享用）';
 render();
 if(!storageOK)toast('浏览器不允许本地存储，请用导出功能保存数据');
 })();
